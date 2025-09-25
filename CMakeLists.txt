@@ -26,6 +26,7 @@ add_library(channel_core
     ffts.f90
     dnsdata.f90
     driver.f90
+    nvtx.f90
 )
 
 target_link_libraries(channel_core PUBLIC MPI::MPI_Fortran FFTW::Double)
@@ -87,7 +88,24 @@ elseif (CMAKE_Fortran_COMPILER_ID MATCHES "NVHPC")
     target_include_directories(channel_core PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES})
     target_link_libraries(channel_core PUBLIC CUDA::cufft CUDA::cudart)
 
-    set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -cpp -O2 -Wall -Kieee -Mnofma -traceback -mp -mp=gpu -Minfo=mp -Mcache_align -gpu=sm_75 -cuda") #
+    # Explicitly link nvToolsExt from NVHPC 25.5 CUDA 11.8 path
+    set(NVTX_LIB "/opt/Nvidia/nvhpc/Linux_x86_64/25.5/cuda/11.8/targets/x86_64-linux/lib/libnvToolsExt.so")
+    set(NVTX_INCLUDE_DIR "/opt/Nvidia/nvhpc/Linux_x86_64/25.5/cuda/11.8/targets/x86_64-linux/include")
+    #set(NVTX_LIB "/opt/Nvidia/nvhpc/Linux_x86_64/24.7/cuda/12.5/targets/x86_64-linux/lib/libnvToolsExt.so")
+    #set(NVTX_INCLUDE_DIR "/opt/Nvidia/nvhpc/Linux_x86_64/24.7/cuda/12.5/targets/x86_64-linux/lib/include")
+
+    if(EXISTS ${NVTX_LIB})
+        message(STATUS "Using nvToolsExt library: ${NVTX_LIB}")
+        target_link_libraries(channel_core PUBLIC ${NVTX_LIB})
+    else()
+        message(FATAL_ERROR "nvToolsExt library not found at ${NVTX_LIB}")
+    endif()
+
+    if(EXISTS ${NVTX_INCLUDE_DIR})
+        target_include_directories(channel_core PRIVATE ${NVTX_INCLUDE_DIR})
+    endif()
+
+    set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -cpp -O2 -Wall -Kieee -Mnofma -traceback -mp -mp=gpu -Minfo=mp -Mcache_align -gpu=sm_75 -cuda")
     target_compile_definitions(channel_core PRIVATE HAVE_CUDA)
 
 

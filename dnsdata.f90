@@ -414,7 +414,14 @@ CONTAINS
       END DO
     END DO
     CALL IFT(VVdz, ny)
+
+    #ifdef nvtxMarkers
+    call nvtxStartRange("mpi-transpose")
+    #endif
     CALL zTOx(VVdz, VVdx, ny)
+    #ifdef nvtxMarkers
+    call nvtxEndRange
+    #endif
 
     !$omp target teams distribute parallel do collapse(4) defaultmap(none) default(none) shared(VVdx) shared(nx, nxd, nzB, ny)
     DO i = 1, ny + 3
@@ -462,7 +469,15 @@ CONTAINS
       END DO
     END DO
     CALL HFT(rVVdx, VVdx, ny)
+
+    #ifdef nvtxMarkers
+    call nvtxStartRange("mpi-transpose")
+    #endif
     CALL xTOz(VVdx, VVdz, ny)
+    #ifdef nvtxMarkers
+    call nvtxEndRange
+    #endif
+
     CALL FFT(VVdz, ny)
   END SUBROUTINE convolutions
 

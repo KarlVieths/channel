@@ -18,6 +18,9 @@ MODULE mpi_transpose
   USE, intrinsic :: iso_c_binding
   USE, intrinsic :: iso_fortran_env
   USE mpi_f08
+  #ifdef nvtxMarkers
+  use nvtx
+  #endif
 
   IMPLICIT NONE
 
@@ -40,7 +43,10 @@ CONTAINS
     integer(C_SIZE_T) :: i, j, iy, iV
     integer(C_SIZE_T) :: ix, iz, one, num, zero, npxt
 
-    
+    ! #ifdef nvtxMarkers
+    ! call nvtxStartRange("mpi-transpose")
+    ! #endif
+
     IF (nproc==1) THEN
       !$omp target teams distribute parallel do collapse(4) defaultmap(none) default(none) &
       !$omp shared(Vx, Vz) shared(ny, nx0, nzd, nx) private(iy, iV, ix, iz)
@@ -88,6 +94,10 @@ CONTAINS
       !$omp target update to(Vx)
     END IF
 
+    ! #ifdef nvtxMarkers
+    ! call nvtxEndRange
+    ! #endif
+
   END SUBROUTINE zTOx
 
   !-------------- Transpose: X to Z --------------!
@@ -98,6 +108,10 @@ CONTAINS
     integer(C_INT), intent(in) :: ny
     integer(C_SIZE_T) :: i, j, iy, iV
     integer(C_SIZE_T) :: ix, iz, one, num, zero, npxt
+
+    ! #ifdef nvtxMarkers
+    ! call nvtxStartRange("mpi-transpose")
+    ! #endif
 
     IF (nproc==1) THEN
       !$omp target teams distribute parallel do collapse(4) defaultmap(none) default(none) &
@@ -144,6 +158,10 @@ CONTAINS
       END DO
     !$omp target update to(Vz)
     END IF
+
+    ! #ifdef nvtxMarkers
+    ! call nvtxEndRange
+    ! #endif
   END SUBROUTINE xTOz
 
   !------- Divide the problem in 1D slices -------!
